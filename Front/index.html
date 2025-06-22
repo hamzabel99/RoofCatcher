@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roof Catcher - Recherche de Résidences</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="app-title">🏠 Roof Catcher</h1>
+      <p class="intro-text">
+        <strong>Roof Catcher</strong> est une plateforme conçue pour vous faire gagner du temps dans votre recherche de logement ARPEJ.
+        Sélectionnez simplement les villes qui vous intéressent, entrez votre adresse e-mail, et nous nous occupons du reste.
+        <br><br>
+        Chaque jour, notre système analyse les mises à jour des résidences disponibles et vous envoie un e-mail uniquement si une nouvelle opportunité correspondant à vos préférences est apparue. 
+        Fini les recherches manuelles, laissez <strong>Roof Catcher</strong> veiller pour vous !
+      </p>
+    </header>
+
+    <section class="how-it-works">
+      <h2>🔍 Comment ça marche ?</h2>
+      <ul>
+        <li>1️⃣ Vous entrez votre adresse e-mail</li>
+        <li>2️⃣ Vous sélectionnez les villes où vous cherchez un logement</li>
+        <li>3️⃣ Vous recevez un e-mail tous les jours vous informant de la disponibilité ou pas des logements souhaités</li>
+      </ul>
+    </section>
+
+   
+
+    <form id="registrationForm" class="form-card">
+      <h2>📨 Inscrivez-vous</h2>
+      <label for="email">Email :</label>
+      <input type="email" id="email" name="email" required placeholder="exemple@domaine.com">
+
+      <label for="residenceSelect">Choisir une ville :</label>
+      <select id="residenceSelect">
+        <option value="">-- Sélectionner --</option>
+      </select>
+
+      <div id="selectedContainer"></div>
+
+      <button type="submit">Envoyer</button>
+      <div class="spinner" id="spinner" hidden></div>
+      <div class="message" id="responseMessage"></div>
+    </form>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
