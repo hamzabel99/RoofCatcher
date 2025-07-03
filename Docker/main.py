@@ -12,9 +12,9 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # For production, replace with specific frontend URL
+    allow_origins=["*"],  
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],  # Explicitly list allowed methods
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],  
     allow_headers=["*"],
 )
 
@@ -24,13 +24,17 @@ dynamodb = boto3.resource(
     region_name=os.getenv("AWS_REGION", "eu-north-1"),
 )
 
-table_name = os.getenv("DYNAMODB_TABLE", "arpej_users")
+table_name = os.getenv("DYNAMODB_TABLE", "roofradar_users")
 table = dynamodb.Table(table_name)
 
 
 class UserRegistration(BaseModel):
     email: EmailStr
     preferences: list[str]
+
+
+class UserUnsubscribe(BaseModel):
+    email: EmailStr
 
 
 @app.get("/")
@@ -41,7 +45,7 @@ def root():
 @app.post("/register")
 def register_user(data: UserRegistration):
     try:
-        # Put item dans DynamoDB (email en clé primaire)
+
         table.put_item(
             Item={
                 "email": data.email,
@@ -49,5 +53,26 @@ def register_user(data: UserRegistration):
             }
         )
         return {"message": "Utilisateur enregistré avec succès"}
+    except ClientError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/unsubscribe")
+def unsubscribe_user(data: UserUnsubscribe):
+    try:
+
+        response = table.get_item(Key={"email": data.email})
+        
+        if "Item" not in response:
+            raise HTTPException(
+                status_code=404, 
+                detail="Utilisateur non trouvé"
+            )
+        
+
+        table.delete_item(Key={"email": data.email})
+        
+        return {"message": "Utilisateur désinscrit avec succès"}
+    
     except ClientError as e:
         raise HTTPException(status_code=500, detail=str(e))
