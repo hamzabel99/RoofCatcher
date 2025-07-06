@@ -2,6 +2,30 @@ resource "aws_ecs_cluster" "ecs_cluster_1" {
   name = "ecs_cluster_API"
 }
 
+resource "aws_cloudwatch_log_group" "ecs_api_logs" {
+  name              = "/ecs/roofcatcher_api"
+  retention_in_days = 3
+}
+
+resource "aws_iam_role_policy" "ecs_cloudwatch_logs_policy" {
+  name = "AllowCloudWatchLogsAccess"
+  role = aws_iam_role.ecs_task_execution_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "logs:CreateLogGroup"
+        ],
+        Resource = "arn:aws:logs:eu-west-3:195044943814:log-group:/ecs/roofcatcher_api*"
+      }
+    ]
+  })
+}
 
 
 resource "aws_ecs_task_definition" "mytask" {
@@ -28,9 +52,18 @@ resource "aws_ecs_task_definition" "mytask" {
           protocol      = "tcp"
         }
       ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = "/ecs/roofcatcher_api"
+          "awslogs-region"        = "eu-west-3"
+          "awslogs-stream-prefix" = "ecs"
+        }
+      }
     }
   ])
 }
+
 
 
 
@@ -68,7 +101,7 @@ resource "aws_iam_policy" "ecs_dynamodb_policy" {
           "dynamodb:BatchWriteItem",
           "dynamodb:BatchGetItem"
         ]
-        Resource = var.arn_table_dynamo
+        Resource = [var.arn_table_dynamo_final_users,var.arn_table_dynamo_pending_users]
       }
     ]
   })
@@ -110,4 +143,24 @@ resource "aws_ecs_service" "myservice" {
   depends_on = [aws_iam_role_policy_attachment.ecs_task_execution_policy]
 }
 
+resource "aws_iam_role_policy" "ecs_send_email" {
+  name = "AllowSESSendEmail"
+  role = aws_iam_role.ecs_task_execution_role.id
 
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "ses:SendEmail",
+          "ses:SendRawEmail"
+        ],
+        Resource = [
+          "arn:aws:ses:eu-west-3:195044943814:identity/roofradar.xyz",
+          "arn:aws:ses:eu-west-3:195044943814:identity/hamza.belabbes.vt2i@gmail.com"
+        ]
+      }
+    ]
+  })
+}

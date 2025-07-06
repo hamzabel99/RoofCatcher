@@ -34,10 +34,16 @@ module "ecs_deployement" {
   repository_url =module.my_ecr_repository.repository_url
   subnet_ids = module.network.subnet_ids
   security_group_ids = module.network.security_group_ids
-  target_group_arn = module.network.target_group_arn_arn
-  arn_table_dynamo = module.dynamodb.arn_table_dynamo
+  target_group_arn = module.network.target_group_arn
+  arn_table_dynamo_final_users = module.dynamodb.arn_table_dynamo_final_users
+  arn_table_dynamo_pending_users = module.dynamodb.arn_table_dynamo_pending_users
   }
 
 module "dns" {
   source   = "./modules/dns"
+  }
+
+module "cloudfront" {
+  source   = "./modules/cloudfront"
+  aws_s3_bucket_website_configuration =module.my_s3_bucket.aws_s3_bucket_website_configuration
   }
