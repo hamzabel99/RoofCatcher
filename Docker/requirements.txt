@@ -5,3 +5,8 @@ pydantic
 python-dotenv
 pydantic[email]
 starlette
+structlog
+httpx
+cryptography
+email-validator
+botocore

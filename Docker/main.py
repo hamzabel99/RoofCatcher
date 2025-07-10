@@ -1,31 +1,31 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, EmailStr
-import boto3
-from botocore.exceptions import ClientError
-import os
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi import Request
+from fastapi.responses import JSONResponse, RedirectResponse
+import boto3
+import os
+import secrets
+from datetime import datetime
+from botocore.exceptions import ClientError
+from boto3.dynamodb.conditions import Attr
+
 
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  
+    allow_origins=["*"],  # En prod, restreindre à ["https://roofradar.xyz"]
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],  
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # DynamoDB setup
-dynamodb = boto3.resource(
-    "dynamodb",
-    region_name=os.getenv("AWS_REGION", "eu-north-1"),
-)
+region = os.getenv("AWS_REGION", "eu-west-3")
+dynamodb = boto3.resource("dynamodb", region_name=region)
 
-table_name = os.getenv("DYNAMODB_TABLE", "roofradar_users")
-table = dynamodb.Table(table_name)
+user_table = dynamodb.Table(os.getenv("DYNAMODB_TABLE", "roofradar_users"))
 
 
 class UserRegistration(BaseModel):
@@ -45,14 +45,46 @@ def root():
 @app.post("/register")
 def register_user(data: UserRegistration):
     try:
+        token = secrets.token_urlsafe(32)
 
-        table.put_item(
-            Item={
-                "email": data.email,
-                "preferences": data.preferences
-            }
+        user_table.put_item(Item={
+            "email": data.email,
+            "preferences": data.preferences,
+            "token": token,
+            "created_at": datetime.utcnow().isoformat(),
+            "confirmed": False  
+
+        })
+
+        send_confirmation_email(data.email, token)
+        return {"message": "Un email de confirmation a été envoyé."}
+
+    except ClientError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/confirm")
+def confirm_email(token: str):
+    try:
+        # Chercher l'utilisateur avec le token
+        response = user_table.scan(
+            FilterExpression=Attr("token").eq(token)
         )
-        return {"message": "Utilisateur enregistré avec succès"}
+        items = response.get("Items", [])
+        if not items:
+            raise HTTPException(status_code=404, detail="Lien invalide ou expiré.")
+
+        item = items[0]
+
+        # Mettre confirmed à True
+        user_table.update_item(
+            Key={"email": item["email"]},
+            UpdateExpression="SET confirmed = :val",
+            ExpressionAttributeValues={":val": True}
+        )
+
+        return RedirectResponse(url="https://roofradar.xyz/confirmed.html")
+
     except ClientError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -60,19 +92,32 @@ def register_user(data: UserRegistration):
 @app.delete("/unsubscribe")
 def unsubscribe_user(data: UserUnsubscribe):
     try:
-
-        response = table.get_item(Key={"email": data.email})
-        
+        response = user_table.get_item(Key={"email": data.email})
         if "Item" not in response:
-            raise HTTPException(
-                status_code=404, 
-                detail="Utilisateur non trouvé"
-            )
-        
+            raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
 
-        table.delete_item(Key={"email": data.email})
-        
+        user_table.delete_item(Key={"email": data.email})
         return {"message": "Utilisateur désinscrit avec succès"}
-    
+
     except ClientError as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def send_confirmation_email(email: str, token: str):
+    ses = boto3.client("ses", region_name=region)
+    confirm_link = f"https://api.roofradar.xyz/confirm?token={token}"
+    try:
+        ses.send_email(
+            Source="no-reply@roofradar.xyz",
+            Destination={"ToAddresses": [email]},
+            Message={
+                "Subject": {"Data": "Confirmez votre inscription à RoofRadar"},
+                "Body": {
+                    "Text": {
+                        "Data": f"Merci de confirmer votre inscription : {confirm_link}"
+                    }
+                }
+            }
+        )
+    except ClientError as e:
+        print("Erreur d'envoi email :", e)
