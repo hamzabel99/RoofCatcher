@@ -2,9 +2,10 @@ provider "aws" {
   region = "eu-west-3" 
 }
 
+
 module "my_s3_bucket" {
   source            = "./modules/static_front_s3_bucket"
-  bucket_name       = "roofradar"
+  bucket_name       = "roofradar.xyz"
   versioning_enabled = true
   local_static_folder="../Front"
   tags = {
@@ -35,8 +36,7 @@ module "ecs_deployement" {
   subnet_ids = module.network.subnet_ids
   security_group_ids = module.network.security_group_ids
   target_group_arn = module.network.target_group_arn
-  arn_table_dynamo_final_users = module.dynamodb.arn_table_dynamo_final_users
-  arn_table_dynamo_pending_users = module.dynamodb.arn_table_dynamo_pending_users
+  arn_table_dynamo_users = module.dynamodb.arn_table_dynamo_users
   }
 
 module "dns" {
@@ -45,5 +45,5 @@ module "dns" {
 
 module "cloudfront" {
   source   = "./modules/cloudfront"
-  aws_s3_bucket_website_configuration =module.my_s3_bucket.aws_s3_bucket_website_configuration
+  aws_s3_bucket_website_configuration =module.my_s3_bucket.website_endpoint
   }

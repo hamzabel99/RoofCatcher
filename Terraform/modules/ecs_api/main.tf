@@ -101,7 +101,7 @@ resource "aws_iam_policy" "ecs_dynamodb_policy" {
           "dynamodb:BatchWriteItem",
           "dynamodb:BatchGetItem"
         ]
-        Resource = [var.arn_table_dynamo_final_users,var.arn_table_dynamo_pending_users]
+        Resource = [var.arn_table_dynamo_users]
       }
     ]
   })

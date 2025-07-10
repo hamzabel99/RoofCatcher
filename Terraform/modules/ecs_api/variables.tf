@@ -4,17 +4,12 @@ variable "repository_url" {
     default=""
 }
 
-variable "arn_table_dynamo_final_users"{
+variable "arn_table_dynamo_users"{
   type=string
   description = "ARN de la table dynamo des users finaux"
 
 }
 
-variable "arn_table_dynamo_pending_users"{
-  type=string
-  description = "ARN de la table dynamo des users en attente de confirmation"
-
-}
 
 
 variable "subnet_ids" {

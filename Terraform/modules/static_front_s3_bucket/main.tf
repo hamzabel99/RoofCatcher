@@ -62,7 +62,12 @@ resource "aws_s3_bucket_website_configuration" "static_s3_config" {
   index_document {
     suffix = "index.html"
   }
+
+  error_document {
+    key = "index.html"
+  }
 }
+
 
 resource "aws_s3_bucket_public_access_block" "website_bucket_pab" {
   bucket = aws_s3_bucket.roof_radar_bucket.id

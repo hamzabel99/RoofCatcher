@@ -12,3 +12,9 @@ output "target_group_arn" {
   description = "ARN du Target Group de l'ALB"
   value       = aws_lb_target_group.my_target_group.arn
 }
+
+output "my_alb_arn" {
+  description = "ARN of the ALB"
+  value = aws_lb.my_alb.arn
+  
+}

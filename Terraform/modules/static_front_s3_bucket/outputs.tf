@@ -8,3 +8,7 @@ output "bucket_arn" {
 output "aws_s3_bucket_website_configuration" {
   value = aws_s3_bucket.roof_radar_bucket.website_endpoint
 }
+
+output "website_endpoint" {
+  value = aws_s3_bucket_website_configuration.static_s3_config.website_endpoint
+}
